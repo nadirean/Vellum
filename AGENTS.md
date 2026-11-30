@@ -5,9 +5,9 @@
 Expo SDK 58 + React Native 0.88.1 + React 19.3, TypeScript 6.0, Yarn 4.18 (node-modules linker),
 Node `26.13.1` (`.nvmrc`, `engines`). Android-focused: `app.json` configures only Android (package
 `com.nadirean.vellum`). A dependency-free Node test suite covers pure timeline/time helpers; store
-and component tests still need `jest`, `jest-expo`, and `@testing-library/react-native` (dependency
-installation requires approval). Lint (ESLint 9 flat config with type-aware promise rules,
-`eslint.config.mjs`) and format (Prettier 3.10) are configured.
+and component tests still need `jest`, `jest-expo`, and `@testing-library/react-native`.
+Lint (ESLint 9 flat config with type-aware promise rules, `eslint.config.mjs`) and format
+(Prettier 3.10) are configured.
 
 ## Commands
 
@@ -128,23 +128,3 @@ installation requires approval). Lint (ESLint 9 flat config with type-aware prom
 - No store/component tests exist yet. `jest`, `jest-expo`, and `@testing-library/react-native` are
   the next required additions; do not claim those tests pass until they are installed and run. The
   Node suite only covers pure timeline/time helpers.
-
-# Strict Execution Restraints
-
-- **Never attempt to commit, branch, or push code** (e.g., `git commit`, `git checkout`,
-  `git push`). The user handles version control.
-- **Do not install or update dependencies** (`yarn add`, `pip install`). If a package is missing,
-  simply state the package name in text and stop.
-
-## Strict Search, Packaging & Documentation Protocols
-
-- **Dynamic Search -> Semble:** For quick code discovery, finding specific file implementations, or
-  searching for logic, always run `semble_search` first. Keep queries conceptual and concise.
-- **Wholesale Aggregation -> Repomix:** If the user requests a deep architectural audit, major
-  structural refactoring, or needs you to ingest a massive context of interrelated files, use the
-  `pack_codebase` tool from the Repomix MCP server. Always pass `compress: true` to strip
-  implementation details and save ~70% on token counts.
-- **Up-to-Date Documentation -> Context7:** When writing React Native, Expo Router, Wagtail, or
-  PyTorch logic, do not guess APIs or import structures. Use the Context7 tools:
-  1. First, call `resolve-library-id` with the package name (e.g., "expo-router").
-  2. Call `query-docs` with the resolved ID to get clean, latest official code examples.
