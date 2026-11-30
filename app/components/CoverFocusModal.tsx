@@ -71,20 +71,32 @@ export function CoverFocusModal({
     focusY.value = 50;
   };
 
+  const adjustFocus = (delta: number) => {
+    focusY.value = Math.max(0, Math.min(100, focusY.value + delta));
+  };
+
   return (
     <Modal visible={visible} transparent animationType='fade' onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.overlay}>
         {/* Tap background to dismiss */}
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={onClose}
+          accessibilityRole='button'
+          accessibilityLabel='Close cover focus editor'
+        />
 
-        <View style={styles.content}>
+        <View style={styles.content} accessibilityViewIsModal>
           <Text style={styles.title}>Adjust Cover Focus</Text>
           <Text style={styles.subtitle}>
-            {canAdjust ? 'Drag the image up or down' : "This cover doesn't need adjustment"}
+            {canAdjust
+              ? 'Drag the image or use the buttons below'
+              : "This cover doesn't need adjustment"}
           </Text>
 
           <GestureDetector gesture={pan}>
-            <View style={styles.previewFrame}>
+            <View style={styles.previewFrame} accessible accessibilityLabel='Cover preview'>
               {canAdjust ? (
                 <Animated.Image
                   source={{ uri: coverUri }}
@@ -107,11 +119,42 @@ export function CoverFocusModal({
             </View>
           </GestureDetector>
 
+          {canAdjust && (
+            <View style={styles.adjustRow}>
+              <TouchableOpacity
+                style={styles.adjustBtn}
+                onPress={() => adjustFocus(-5)}
+                accessibilityRole='button'
+                accessibilityLabel='Show more of the top of the cover'
+              >
+                <Text style={styles.adjustBtnText}>Show Top</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.adjustBtn}
+                onPress={() => adjustFocus(5)}
+                accessibilityRole='button'
+                accessibilityLabel='Show more of the bottom of the cover'
+              >
+                <Text style={styles.adjustBtnText}>Show Bottom</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           <View style={styles.buttons}>
-            <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
+            <TouchableOpacity
+              style={styles.resetBtn}
+              onPress={handleReset}
+              accessibilityRole='button'
+              accessibilityLabel='Reset cover focus to center'
+            >
               <Text style={styles.resetBtnText}>Reset</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
+            <TouchableOpacity
+              style={styles.saveBtn}
+              onPress={handleSave}
+              accessibilityRole='button'
+              accessibilityLabel='Save cover focus'
+            >
               <Text style={styles.saveBtnText}>Save</Text>
             </TouchableOpacity>
           </View>
@@ -157,6 +200,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.spacing.md,
     marginTop: theme.spacing.lg,
+  },
+  adjustRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  adjustBtn: {
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.surfaceLight,
+    justifyContent: 'center',
+  },
+  adjustBtnText: {
+    color: theme.colors.textSecondary,
+    fontSize: theme.fontSize.sm,
+    fontWeight: '600',
   },
   resetBtn: {
     paddingVertical: 10,

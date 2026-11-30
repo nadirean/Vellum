@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import type { LibrarySort, LibrarySortMode } from '@type/LibraryTypes';
+import type { Audiobook, LibrarySort, LibrarySortMode } from '@type/LibraryTypes';
 import * as LocalStore from '@utils/localStore';
 
 /** Default ordering: most recently played first. */
@@ -35,15 +35,24 @@ export class UIStore {
     }
   }
 
+  /** Copies legacy folder-name cover focus to the stable book keys after a scan. */
+  migrateBooks(books: Audiobook[]) {
+    if (books.length === 0) return;
+    LocalStore.migrateCoverFocus(books);
+    runInAction(() => {
+      this.coverFocusByBook = LocalStore.getAllCoverFocus();
+    });
+  }
+
   /** Vertical focus (0-100) for a book, defaulting to 50 (centered). */
-  getCoverFocusY(bookId: string): number {
-    return this.coverFocusByBook[bookId] ?? 50;
+  getCoverFocusY(bookKey: string): number {
+    return this.coverFocusByBook[bookKey] ?? 50;
   }
 
   /** Applies a new focus immediately and persists it synchronously. */
-  setCoverFocusY(bookId: string, focusY: number) {
-    this.coverFocusByBook = { ...this.coverFocusByBook, [bookId]: focusY };
-    LocalStore.saveCoverFocusY(bookId, focusY);
+  setCoverFocusY(bookKey: string, focusY: number) {
+    this.coverFocusByBook = { ...this.coverFocusByBook, [bookKey]: focusY };
+    LocalStore.saveCoverFocusY(bookKey, focusY);
   }
 
   /** Selects the library sort mode, keeping the current direction, and persists it. */

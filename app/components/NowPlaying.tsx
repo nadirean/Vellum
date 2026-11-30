@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -17,11 +17,12 @@ interface NowPlayingProps {
   title: string;
   author: string;
   onLongPressCover: () => void;
+  onAdjustCover: () => void;
 }
 
 /**
  * Player "now playing" block: the current chapter index/name, the vertically-focusable cover image
- * (long-press opens the cover focus editor), and the book's title and author.
+ * (long-press or the visible Adjust Cover action opens the editor), and the book title/author.
  */
 export function NowPlaying({
   chapterIndex,
@@ -32,6 +33,7 @@ export function NowPlaying({
   title,
   author,
   onLongPressCover,
+  onAdjustCover,
 }: NowPlayingProps) {
   return (
     <>
@@ -46,7 +48,14 @@ export function NowPlaying({
         )}
       </View>
 
-      <Pressable style={styles.coverWrapper} onLongPress={onLongPressCover} delayLongPress={400}>
+      <Pressable
+        style={styles.coverWrapper}
+        onLongPress={onLongPressCover}
+        delayLongPress={400}
+        accessibilityRole='image'
+        accessibilityLabel={`Cover for ${title}`}
+        accessibilityHint='Long press to adjust the visible portion of the cover'
+      >
         {coverUri ? (
           <FocusedCoverImage
             uri={coverUri}
@@ -64,6 +73,18 @@ export function NowPlaying({
           </View>
         )}
       </Pressable>
+
+      {coverUri && (
+        <TouchableOpacity
+          style={styles.adjustBtn}
+          onPress={onAdjustCover}
+          accessibilityRole='button'
+          accessibilityLabel='Adjust cover focus'
+        >
+          <MaterialCommunityIcons name='crop' size={16} color={theme.colors.primaryLight} />
+          <Text style={styles.adjustText}>Adjust Cover</Text>
+        </TouchableOpacity>
+      )}
 
       <Text style={styles.title} numberOfLines={2}>
         {title}
@@ -84,7 +105,7 @@ const styles = StyleSheet.create({
   },
   chapterCount: {
     color: theme.colors.textMuted,
-    fontSize: theme.fontSize.xs,
+    fontSize: theme.fontSize.sm,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -112,6 +133,20 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceLight,
     borderRadius: theme.borderRadius.lg,
   },
+  adjustBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: theme.spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.xl,
+  },
+  adjustText: {
+    color: theme.colors.primaryLight,
+    fontSize: theme.fontSize.sm,
+    fontWeight: '600',
+  },
   title: {
     color: theme.colors.text,
     fontSize: theme.fontSize.xxl,
@@ -120,7 +155,7 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
   },
   author: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryLight,
     fontSize: theme.fontSize.lg,
     fontWeight: '600',
     textAlign: 'center',

@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { observer } from 'mobx-react-lite';
 
@@ -10,6 +11,7 @@ import type { RootStackParamList } from '@type/RouterTypes';
 import { CoverFocusModal } from '@components/CoverFocusModal';
 import { NowPlaying } from '@components/NowPlaying';
 import { PlaybackControls } from '@components/PlaybackControls';
+import { PlaybackErrorBanner } from '@components/PlaybackErrorBanner';
 import { PlayerHeaderRight } from '@components/PlayerHeaderRight';
 import { PlayerProgress } from '@components/PlayerProgress';
 import { RateModal } from '@components/RateModal';
@@ -19,11 +21,12 @@ import { theme } from '@consts/theme';
 
 /**
  * Full-screen player for the current audiobook. A thin composer that wires the player and UI
- * stores into the presentational components (NowPlaying, PlayerProgress, PlaybackControls) and
- * hosts the cover-focus and rate modals. The header holds the chapter list and rate buttons.
+ * stores into the presentational components and hosts the cover-focus and rate modals. Header
+ * actions are only available once a book is loaded; playback/load failures are shown inline.
  */
 export const PlayerScreen = observer(function PlayerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Player'>>();
+  const insets = useSafeAreaInsets();
   const player = usePlayerStore();
   const ui = useUIStore();
   const [showFocusModal, setShowFocusModal] = useState(false);
@@ -37,21 +40,26 @@ export const PlayerScreen = observer(function PlayerScreen() {
     isLoading,
     totalBookDurationMs,
     bookPositionMs,
+    timelineComplete,
+    chapterDurationMs,
+    playbackError,
   } = player;
 
-  // Configure header with chapters and rate selector
   useEffect(() => {
     navigation.setOptions({
       title: '',
-      headerRight: () => (
-        <PlayerHeaderRight
-          rate={rate}
-          onOpenChapters={() => navigation.navigate('Chapters')}
-          onOpenRate={() => setShowRateModal(true)}
-        />
-      ),
+      headerRight:
+        currentBook && !isLoading
+          ? () => (
+              <PlayerHeaderRight
+                rate={rate}
+                onOpenChapters={() => navigation.navigate('Chapters')}
+                onOpenRate={() => setShowRateModal(true)}
+              />
+            )
+          : undefined,
     });
-  }, [navigation, rate]);
+  }, [navigation, rate, currentBook, isLoading]);
 
   if (!currentBook) {
     return (
@@ -66,22 +74,37 @@ export const PlayerScreen = observer(function PlayerScreen() {
     return (
       <View style={styles.centered}>
         <StatusBar barStyle='light-content' />
-        <ActivityIndicator size='large' color={theme.colors.primary} />
+        <ActivityIndicator size='large' color={theme.colors.primaryLight} />
         <Text style={styles.loadingText}>Loading audiobook…</Text>
-        <Text style={styles.loadingSubtext}>Scanning chapter durations</Text>
+        <Text style={styles.loadingSubtext}>Preparing chapter</Text>
       </View>
     );
   }
 
-  const coverFocusY = ui.getCoverFocusY(currentBook.id);
+  const coverFocusY = ui.getCoverFocusY(currentBook.key);
+  const canSkip = currentChapterIndex < currentBook.chapters.length - 1;
+  const progressDuration = timelineComplete ? totalBookDurationMs : (chapterDurationMs ?? 0);
+  const progressPosition = timelineComplete ? (bookPositionMs ?? 0) : player.positionMs;
 
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[
+        styles.contentContainer,
+        { paddingBottom: Math.max(100, insets.bottom + theme.spacing.xxl) },
+      ]}
       bounces={false}
     >
       <StatusBar barStyle='light-content' />
+
+      {playbackError && (
+        <PlaybackErrorBanner
+          error={playbackError}
+          canSkip={canSkip}
+          onRetry={() => void player.retryCurrentChapter()}
+          onSkip={() => void player.skipToNextChapter()}
+        />
+      )}
 
       <NowPlaying
         chapterIndex={currentChapterIndex}
@@ -92,17 +115,20 @@ export const PlayerScreen = observer(function PlayerScreen() {
         title={currentBook.title}
         author={currentBook.author}
         onLongPressCover={() => currentBook.coverUri && setShowFocusModal(true)}
+        onAdjustCover={() => currentBook.coverUri && setShowFocusModal(true)}
       />
 
       {/* Spacer to push controls downwards */}
       <View style={styles.spacer} />
 
       <PlayerProgress
-        durationMs={totalBookDurationMs}
-        positionMs={bookPositionMs}
+        durationMs={progressDuration}
+        positionMs={progressPosition}
         rate={rate}
+        seekEnabled={timelineComplete}
+        scope={timelineComplete ? 'book' : 'chapter'}
         onSeek={(positionMsValue) => {
-          if (totalBookDurationMs > 0) {
+          if (timelineComplete) {
             void player.seekToBookPosition(positionMsValue);
           }
         }}
@@ -114,15 +140,14 @@ export const PlayerScreen = observer(function PlayerScreen() {
         onSeekRelative={(deltaMs) => void player.seekRelative(deltaMs)}
       />
 
-      {/* Cover Focus Modal */}
       {currentBook.coverUri && (
         <CoverFocusModal
           visible={showFocusModal}
           coverUri={currentBook.coverUri}
           initialFocusY={coverFocusY}
           onSave={(focusY) => {
-            ui.setCoverFocusY(currentBook.id, focusY);
-            void player.refreshMediaMetadata();
+            ui.setCoverFocusY(currentBook.key, focusY);
+            player.refreshMediaMetadata();
           }}
           onClose={() => setShowFocusModal(false)}
         />
@@ -131,8 +156,8 @@ export const PlayerScreen = observer(function PlayerScreen() {
       <RateModal
         visible={showRateModal}
         rate={rate}
-        onSelect={(r) => {
-          player.setRate(r);
+        onSelect={(newRate) => {
+          player.setRate(newRate);
           setShowRateModal(false);
         }}
         onClose={() => setShowRateModal(false)}
@@ -150,7 +175,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: 100,
   },
   spacer: {
     flex: 1,

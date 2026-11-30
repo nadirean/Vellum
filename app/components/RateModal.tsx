@@ -20,18 +20,22 @@ export function RateModal({ visible, rate, onSelect, onClose }: RateModalProps) 
   return (
     <Modal visible={visible} transparent animationType='fade' onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={styles.modalContent}>
+        <View style={styles.modalContent} accessibilityViewIsModal>
           <Text style={styles.modalTitle}>Playback Speed</Text>
           {RATES.map((r) => {
             const isActive = Math.abs(r - rate) < 0.01;
+            const label = `${r.toFixed(r % 1 === 0 ? 1 : 2)}x`;
             return (
               <TouchableOpacity
                 key={r}
                 style={[styles.rateOption, isActive && styles.rateOptionActive]}
                 onPress={() => onSelect(r)}
+                accessibilityRole='button'
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`Playback speed ${label}`}
               >
                 <Text style={[styles.rateOptionText, isActive && styles.rateOptionTextActive]}>
-                  {r.toFixed(r % 1 === 0 ? 1 : 2)}x
+                  {label}
                 </Text>
               </TouchableOpacity>
             );

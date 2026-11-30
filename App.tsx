@@ -3,15 +3,19 @@ import { NavigationContainer } from '@react-navigation/native';
 
 import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import * as SplashScreen from 'expo-splash-screen';
 
 import { Routes } from '@router/Routes';
+import { AppErrorBoundary } from '@components/AppErrorBoundary';
 import { StoreProvider } from '@providers/StoreProvider';
 import * as LocalStore from '@utils/localStore';
 import { theme } from '@consts/theme';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch((error) => {
+  console.error('Failed to prevent auto-hide splash:', error);
+});
 
 const navTheme = {
   dark: true as const,
@@ -34,23 +38,29 @@ const navTheme = {
 /**
  * App shell that reads the persisted base folder synchronously from MMKV to pick the initial
  * route (FolderSetup on first run, otherwise the Library), hides the splash screen once mounted,
- * and wraps the navigation tree in the MobX StoreProvider and gesture-handler root view.
+ * and wraps the navigation tree in safe-area, error-boundary, MobX, and gesture-handler providers.
  */
 export default function App() {
   const [baseFolder] = useState<string | null>(() => LocalStore.getBaseFolder());
 
   useEffect(() => {
-    SplashScreen.hideAsync();
+    void SplashScreen.hideAsync().catch((error) => {
+      console.error('Failed to hide splash screen:', error);
+    });
   }, []);
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StoreProvider>
-        <NavigationContainer theme={navTheme}>
-          <StatusBar barStyle='light-content' />
-          <Routes initialRoute={baseFolder ? 'Library' : 'FolderSetup'} />
-        </NavigationContainer>
-      </StoreProvider>
+      <SafeAreaProvider>
+        <StoreProvider>
+          <AppErrorBoundary>
+            <NavigationContainer theme={navTheme}>
+              <StatusBar barStyle='light-content' />
+              <Routes initialRoute={baseFolder ? 'Library' : 'FolderSetup'} />
+            </NavigationContainer>
+          </AppErrorBoundary>
+        </StoreProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

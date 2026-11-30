@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { observer } from 'mobx-react-lite';
@@ -28,54 +29,108 @@ import { LastPlayedMap, sortAudiobooks } from '@utils/sorting';
 import { theme } from '@consts/theme';
 
 /**
- * Library screen showing every audiobook found in the selected base folder. It scans the folder
- * (only re-scanning when the folder changes), computes each book's overall progress from persisted
- * data, and renders a pull-to-refreshable card list. The header button re-opens the folder picker.
+ * Library screen showing every audiobook found in the selected base folder. The folder is scanned
+ * once per focus/folder state; pull-to-refresh and Rescan force an explicit rescan. Empty results
+ * are stable, and folder-level failures are shown as errors instead of looking like an empty library.
  */
 export const LibraryScreen = observer(function LibraryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Library'>>();
+  const insets = useSafeAreaInsets();
   const player = usePlayerStore();
   const ui = useUIStore();
 
   const [books, setBooks] = useState<Audiobook[]>([]);
   const [isScanning, setIsScanning] = useState(true);
-  const [lastFolder, setLastFolder] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [lastPlayedMap, setLastPlayedMap] = useState<LastPlayedMap>({});
   const [showSortModal, setShowSortModal] = useState(false);
 
-  const refreshProgress = useCallback(() => {
-    setProgressMap(computeProgressMap(books));
-    setLastPlayedMap(computeLastPlayedMap(books));
-  }, [books]);
+  const booksRef = useRef<Audiobook[]>([]);
+  const lastScannedFolderRef = useRef<string | null>(null);
+  const hasScannedRef = useRef(false);
+  const scanningRef = useRef(false);
+  const queuedRescanRef = useRef(false);
+  const loadBooksRef = useRef<(force?: boolean) => Promise<void>>(async () => {});
 
-  const loadBooks = useCallback(async () => {
-    const folder = LocalStore.getBaseFolder();
-    if (!folder) {
-      setIsScanning(false);
-      return;
-    }
+  const refreshProgress = useCallback((list: Audiobook[]) => {
+    setProgressMap(computeProgressMap(list));
+    setLastPlayedMap(computeLastPlayedMap(list));
+  }, []);
 
-    // Only re‑scan when folder changed
-    if (folder === lastFolder && books.length > 0) {
-      setIsScanning(false);
-      refreshProgress();
-      return;
-    }
+  const applyBooks = useCallback((list: Audiobook[]) => {
+    booksRef.current = list;
+    setBooks(list);
+  }, []);
 
-    setIsScanning(true);
-    try {
-      const scanned = await scanAudiobooks(folder);
-      setBooks(scanned);
-      setLastFolder(folder);
-      setProgressMap(computeProgressMap(scanned));
-      setLastPlayedMap(computeLastPlayedMap(scanned));
-    } catch (e) {
-      console.error('Scan error:', e);
-    } finally {
-      setIsScanning(false);
-    }
-  }, [lastFolder, books.length, refreshProgress]);
+  const loadBooks = useCallback(
+    async (force = false) => {
+      const folder = LocalStore.getBaseFolder();
+      if (!folder) {
+        setIsScanning(false);
+        setScanError(null);
+        return;
+      }
+
+      if (!force && hasScannedRef.current && lastScannedFolderRef.current === folder) {
+        refreshProgress(booksRef.current);
+        setIsScanning(false);
+        return;
+      }
+
+      if (scanningRef.current) {
+        if (force) queuedRescanRef.current = true;
+        return;
+      }
+
+      scanningRef.current = true;
+      setIsScanning(true);
+      setScanError(null);
+
+      try {
+        const result = await scanAudiobooks(folder);
+
+        if (result.error) {
+          setScanError(result.error);
+          if (lastScannedFolderRef.current !== folder) {
+            applyBooks([]);
+          }
+        } else {
+          applyBooks(result.books);
+          LocalStore.migrateBookProgress(result.books);
+          ui.migrateBooks(result.books);
+          refreshProgress(result.books);
+          setScanError(null);
+        }
+
+        if (result.warnings.length > 0) {
+          console.warn('Library scan warnings:', result.warnings);
+        }
+
+        lastScannedFolderRef.current = folder;
+        hasScannedRef.current = true;
+      } catch (error) {
+        console.error('Scan error:', error);
+        setScanError(
+          error instanceof Error ? error.message : 'Could not read the selected folder.',
+        );
+        lastScannedFolderRef.current = folder;
+        hasScannedRef.current = true;
+      } finally {
+        scanningRef.current = false;
+        setIsScanning(false);
+        if (queuedRescanRef.current) {
+          queuedRescanRef.current = false;
+          void loadBooksRef.current(true);
+        }
+      }
+    },
+    [applyBooks, refreshProgress, ui],
+  );
+
+  useEffect(() => {
+    loadBooksRef.current = loadBooks;
+  }, [loadBooks]);
 
   // Sorted for display; recomputed when books, playback recency, or the sort preference change.
   const sortedBooks = useMemo(
@@ -83,10 +138,10 @@ export const LibraryScreen = observer(function LibraryScreen() {
     [books, lastPlayedMap, ui.librarySort],
   );
 
-  // Scan on focus
+  // Scan once per folder state; pull-to-refresh/Rescan force explicitly.
   useFocusEffect(
     useCallback(() => {
-      loadBooks();
+      void loadBooks();
     }, [loadBooks]),
   );
 
@@ -95,12 +150,19 @@ export const LibraryScreen = observer(function LibraryScreen() {
     navigation.setOptions({
       headerRight: () => (
         <View style={styles.headerBtns}>
-          <TouchableOpacity onPress={() => setShowSortModal(true)} style={styles.headerBtn}>
+          <TouchableOpacity
+            onPress={() => setShowSortModal(true)}
+            style={styles.headerBtn}
+            accessibilityRole='button'
+            accessibilityLabel='Sort library'
+          >
             <MaterialCommunityIcons name='sort' size={22} color={theme.colors.text} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => navigation.navigate('FolderSetup')}
             style={styles.headerBtn}
+            accessibilityRole='button'
+            accessibilityLabel='Change audiobook folder'
           >
             <MaterialCommunityIcons name='folder' size={22} color={theme.colors.text} />
           </TouchableOpacity>
@@ -109,10 +171,11 @@ export const LibraryScreen = observer(function LibraryScreen() {
     });
   }, [navigation]);
 
-  const handleBookPress = async (book: Audiobook) => {
+  const handleBookPress = (book: Audiobook) => {
     navigation.navigate('Player');
-    // Start loading in parallel with navigation transition
-    player.loadBook(book);
+    void player.loadBook(book).catch((error) => {
+      console.error('Failed to open audiobook:', error);
+    });
   };
 
   const renderBook = ({ item }: { item: Audiobook }) => (
@@ -120,19 +183,53 @@ export const LibraryScreen = observer(function LibraryScreen() {
       title={item.title}
       author={item.author}
       coverUri={item.coverUri}
-      progressPercent={progressMap[item.id] ?? null}
-      isPlaying={player.currentBook?.id === item.id && player.isPlaying}
+      progressPercent={progressMap[item.key] ?? null}
+      isPlaying={player.currentBook?.key === item.key && player.isPlaying}
       onPress={() => handleBookPress(item)}
-      coverFocusY={ui.getCoverFocusY(item.id)}
+      coverFocusY={ui.getCoverFocusY(item.key)}
     />
   );
 
-  if (isScanning) {
+  if (isScanning && books.length === 0) {
     return (
       <View style={styles.centered}>
         <StatusBar barStyle='light-content' />
-        <ActivityIndicator size='large' color={theme.colors.primary} />
+        <ActivityIndicator size='large' color={theme.colors.primaryLight} />
         <Text style={styles.scanText}>Scanning audiobooks…</Text>
+      </View>
+    );
+  }
+
+  if (books.length === 0 && scanError) {
+    return (
+      <View style={styles.centered}>
+        <StatusBar barStyle='light-content' />
+        <MaterialCommunityIcons
+          name='alert-circle-outline'
+          size={56}
+          color={theme.colors.error}
+          style={styles.emptyIcon}
+        />
+        <Text style={styles.errorTitle}>Could not read your library</Text>
+        <Text style={styles.emptyDesc}>{scanError}</Text>
+        <View style={styles.errorActions}>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={() => void loadBooks(true)}
+            accessibilityRole='button'
+            accessibilityLabel='Retry scanning the library'
+          >
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={() => navigation.navigate('FolderSetup')}
+            accessibilityRole='button'
+            accessibilityLabel='Choose a different folder'
+          >
+            <Text style={styles.secondaryBtnText}>Change Folder</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -154,10 +251,9 @@ export const LibraryScreen = observer(function LibraryScreen() {
         </Text>
         <TouchableOpacity
           style={styles.retryBtn}
-          onPress={() => {
-            setLastFolder(null);
-            loadBooks();
-          }}
+          onPress={() => void loadBooks(true)}
+          accessibilityRole='button'
+          accessibilityLabel='Rescan the library'
         >
           <Text style={styles.retryText}>Rescan</Text>
         </TouchableOpacity>
@@ -168,21 +264,38 @@ export const LibraryScreen = observer(function LibraryScreen() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle='light-content' />
+      {scanError && (
+        <View style={styles.errorBanner} accessibilityLiveRegion='polite'>
+          <MaterialCommunityIcons
+            name='alert-circle-outline'
+            size={18}
+            color={theme.colors.error}
+          />
+          <Text style={styles.errorBannerText}>{scanError}</Text>
+          <TouchableOpacity
+            onPress={() => void loadBooks(true)}
+            accessibilityRole='button'
+            accessibilityLabel='Retry scanning the library'
+          >
+            <Text style={styles.errorBannerAction}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <FlatList
         data={sortedBooks}
         renderItem={renderBook}
-        keyExtractor={(b) => b.id}
-        contentContainerStyle={styles.list}
+        keyExtractor={(book) => book.key}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: Math.max(theme.spacing.md, insets.bottom + theme.spacing.md) },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isScanning}
-            onRefresh={() => {
-              setLastFolder(null);
-              loadBooks();
-            }}
-            tintColor={theme.colors.primary}
-            colors={[theme.colors.primary]}
+            onRefresh={() => void loadBooks(true)}
+            tintColor={theme.colors.primaryLight}
+            colors={[theme.colors.primaryLight]}
           />
         }
       />
@@ -225,6 +338,13 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginBottom: theme.spacing.sm,
   },
+  errorTitle: {
+    fontSize: theme.fontSize.xl,
+    fontWeight: '700',
+    color: theme.colors.error,
+    marginBottom: theme.spacing.sm,
+    textAlign: 'center',
+  },
   emptyDesc: {
     fontSize: theme.fontSize.md,
     color: theme.colors.textSecondary,
@@ -232,16 +352,53 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: theme.spacing.lg,
   },
+  errorActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+  },
   retryBtn: {
     backgroundColor: theme.colors.primary,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: theme.spacing.xl,
     borderRadius: theme.borderRadius.xl,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   retryText: {
     color: theme.colors.text,
     fontSize: theme.fontSize.md,
     fontWeight: '600',
+  },
+  secondaryBtn: {
+    backgroundColor: theme.colors.surfaceLight,
+    paddingVertical: 12,
+    paddingHorizontal: theme.spacing.xl,
+    borderRadius: theme.borderRadius.xl,
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.md,
+    fontWeight: '600',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    backgroundColor: theme.colors.surfaceHighlight,
+  },
+  errorBannerText: {
+    flex: 1,
+    color: theme.colors.error,
+    fontSize: theme.fontSize.sm,
+  },
+  errorBannerAction: {
+    color: theme.colors.primaryLight,
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
   },
   list: {
     padding: theme.spacing.md,
@@ -251,9 +408,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerBtn: {
-    paddingHorizontal: theme.spacing.sm,
-  },
-  headerBtnText: {
-    fontSize: 22,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

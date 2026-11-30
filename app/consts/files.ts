@@ -13,3 +13,6 @@ export const AUDIO_EXTENSIONS = new Set([
 
 // File extensions accepted as a book's cover image.
 export const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png']);
+
+// How many book folders are scanned before yielding back to the UI thread.
+export const SCAN_YIELD_BATCH = 8;

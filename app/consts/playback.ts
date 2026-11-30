@@ -9,8 +9,6 @@ export const SKIP_MS = 15000;
 export const PROGRESS_SAVE_INTERVAL_MS = 5000;
 // Ceiling for measuring a single chapter's duration with a temp player.
 export const DURATION_MEASURE_TIMEOUT_MS = 10000;
-// Polling interval when waiting for the native player to report itself loaded.
-export const POLL_INTERVAL_MS = 50;
 // Safety ceiling for the player-load wait.
 export const WAIT_FOR_LOAD_TIMEOUT_MS = 5000;
 // Safety ceiling for a single native seekTo call (seeking a paused player can hang on Android).

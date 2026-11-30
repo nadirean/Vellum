@@ -27,11 +27,19 @@ export function PlaybackControls({
         style={styles.seekBtn}
         activeOpacity={0.6}
         onPress={() => onSeekRelative(-60000)}
+        accessibilityRole='button'
+        accessibilityLabel='Rewind 60 seconds'
       >
         <MaterialCommunityIcons name='rewind' size={36} color={theme.colors.textSecondary} />
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.playBtn} activeOpacity={0.7} onPress={onTogglePlayPause}>
+      <TouchableOpacity
+        style={styles.playBtn}
+        activeOpacity={0.7}
+        onPress={onTogglePlayPause}
+        accessibilityRole='button'
+        accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+      >
         <MaterialCommunityIcons
           name={isPlaying ? 'pause' : 'play'}
           size={54}
@@ -43,6 +51,8 @@ export function PlaybackControls({
         style={styles.seekBtn}
         activeOpacity={0.6}
         onPress={() => onSeekRelative(60000)}
+        accessibilityRole='button'
+        accessibilityLabel='Forward 60 seconds'
       >
         <MaterialCommunityIcons name='fast-forward' size={36} color={theme.colors.textSecondary} />
       </TouchableOpacity>

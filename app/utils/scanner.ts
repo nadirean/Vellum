@@ -1,8 +1,9 @@
 import { Directory, File } from 'expo-file-system';
 
-import { Audiobook, AudioChapter } from '@type/LibraryTypes';
-import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS } from '@consts/files';
-import { DIGITS_ONLY_REGEX, NATURAL_SPLIT_REGEX, TITLE_AUTHOR_REGEX } from '@consts/regexes';
+import { Audiobook, AudioChapter, ScanResult } from '@type/LibraryTypes';
+import { naturalCompare } from '@utils/naturalCompare';
+import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, SCAN_YIELD_BATCH } from '@consts/files';
+import { TITLE_AUTHOR_REGEX } from '@consts/regexes';
 
 function getExtension(filename: string): string {
   const lastDot = filename.lastIndexOf('.');
@@ -16,48 +17,6 @@ function isAudioFile(filename: string): boolean {
 
 function isImageFile(filename: string): boolean {
   return IMAGE_EXTENSIONS.has(getExtension(filename));
-}
-
-/**
- * Natural-sort comparator that handles many chapter naming conventions:
- *   1.mp3, 2.mp3, 10.mp3
- *   001.mp3, 002.mp3
- *   1a.mp3, 1b.mp3
- *   Chapter 1.mp3, Chapter 2.mp3
- *   Gaps like 1.mp3 then 3.mp3
- */
-export function naturalCompare(a: string, b: string): number {
-  const partsA = tokenize(a);
-  const partsB = tokenize(b);
-
-  const len = Math.min(partsA.length, partsB.length);
-  for (let i = 0; i < len; i++) {
-    const pa = partsA[i];
-    const pb = partsB[i];
-
-    const aNum = parseInt(pa, 10);
-    const bNum = parseInt(pb, 10);
-
-    const aIsNum = !isNaN(aNum) && DIGITS_ONLY_REGEX.test(pa);
-    const bIsNum = !isNaN(bNum) && DIGITS_ONLY_REGEX.test(pb);
-
-    if (aIsNum && bIsNum) {
-      if (aNum !== bNum) return aNum - bNum;
-      if (pa.length !== pb.length) return pa.length - pb.length;
-    } else if (aIsNum !== bIsNum) {
-      return aIsNum ? -1 : 1;
-    } else {
-      const cmp = pa.localeCompare(pb, undefined, { sensitivity: 'base' });
-      if (cmp !== 0) return cmp;
-    }
-  }
-
-  return partsA.length - partsB.length;
-}
-
-/** Split a filename into alternating text / numeric tokens. */
-function tokenize(s: string): string[] {
-  return s.match(NATURAL_SPLIT_REGEX) || [s];
 }
 
 /**
@@ -79,32 +38,70 @@ function selectCoverImage(images: { uri: string; name: string }[]): string | nul
   return images[0].uri;
 }
 
+/** Fingerprint used to detect changed chapter files without hashing their contents. */
+function buildFingerprint(chapters: AudioChapter[]): string {
+  return chapters
+    .map((chapter) => {
+      return `${chapter.filename}|${chapter.size ?? ''}|${chapter.modificationTime ?? ''}`;
+    })
+    .join(';');
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function yieldToUi(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 /**
  * Scan the user-selected base folder for audiobook sub-folders.
  * Each direct child that is a directory is treated as one audiobook.
+ *
+ * Folder-level failures are reported in `error` rather than being converted into an empty library.
+ * Per-book failures are reported in `warnings`; a book with no readable audio is omitted.
  */
-export async function scanAudiobooks(baseFolderUri: string): Promise<Audiobook[]> {
+export async function scanAudiobooks(baseFolderUri: string): Promise<ScanResult> {
+  const warnings: string[] = [];
+
   try {
     const baseDir = new Directory(baseFolderUri);
     const children = baseDir.list();
-
     const directories = children.filter((item): item is Directory => item instanceof Directory);
+    const books: Audiobook[] = [];
 
-    const books: Audiobook[] = directories.map((dir) => scanSingleBook(dir));
+    for (let i = 0; i < directories.length; i += SCAN_YIELD_BATCH) {
+      const batch = directories.slice(i, i + SCAN_YIELD_BATCH);
+      for (const dir of batch) {
+        const result = scanSingleBook(dir);
+        if (result.warning) warnings.push(result.warning);
+        if (result.book) books.push(result.book);
+      }
 
-    return books
-      .filter((book: Audiobook) => book.chapters.length > 0)
-      .sort((a: Audiobook, b: Audiobook) => a.title.localeCompare(b.title));
+      if (i + SCAN_YIELD_BATCH < directories.length) {
+        await yieldToUi();
+      }
+    }
+
+    return {
+      books: books
+        .filter((book) => book.chapters.length > 0)
+        .sort((a, b) => naturalCompare(a.title, b.title)),
+      error: null,
+      warnings,
+    };
   } catch (error) {
     console.error('Error scanning audiobooks:', error);
-    return [];
+    return { books: [], error: errorMessage(error), warnings };
   }
 }
 
-function scanSingleBook(dir: Directory): Audiobook {
+function scanSingleBook(dir: Directory): { book: Audiobook | null; warning: string | null } {
   const chapters: AudioChapter[] = [];
   const images: { uri: string; name: string }[] = [];
   const rawTitle = dir.name;
+  let warning: string | null = null;
 
   // Pattern used in Player.tsx: Title [Author]
   const authorMatch = rawTitle.match(TITLE_AUTHOR_REGEX);
@@ -118,25 +115,36 @@ function scanSingleBook(dir: Directory): Audiobook {
       if (item instanceof File) {
         const filename = item.name;
         if (isAudioFile(filename)) {
-          chapters.push({ uri: item.uri, filename });
+          chapters.push({
+            uri: item.uri,
+            filename,
+            size: typeof item.size === 'number' ? item.size : undefined,
+            modificationTime: item.modificationTime ?? undefined,
+          });
         } else if (isImageFile(filename)) {
           images.push({ uri: item.uri, name: filename });
         }
       }
     }
   } catch (error) {
-    console.error(`Error scanning book "${rawTitle}":`, error);
+    warning = `Error scanning book "${rawTitle}": ${errorMessage(error)}`;
+    console.error(warning);
   }
 
   // Sort chapters using natural ordering
   chapters.sort((a, b) => naturalCompare(a.filename, b.filename));
 
   return {
-    id: rawTitle,
-    title,
-    author,
-    folderUri: dir.uri,
-    chapters,
-    coverUri: selectCoverImage(images),
+    book: {
+      key: dir.uri,
+      fingerprint: buildFingerprint(chapters),
+      id: rawTitle,
+      title,
+      author,
+      folderUri: dir.uri,
+      chapters,
+      coverUri: selectCoverImage(images),
+    },
+    warning,
   };
 }

@@ -17,9 +17,16 @@ interface PlayerHeaderRightProps {
  * (e.g. "1.5x"). Tapping either opens the corresponding modal/screen via the passed callbacks.
  */
 export function PlayerHeaderRight({ rate, onOpenChapters, onOpenRate }: PlayerHeaderRightProps) {
+  const rateLabel = `${rate.toFixed(rate % 1 === 0 ? 1 : 2)}x`;
+
   return (
     <View style={styles.headerRight}>
-      <TouchableOpacity onPress={onOpenChapters} style={styles.headerBtn}>
+      <TouchableOpacity
+        onPress={onOpenChapters}
+        style={styles.headerBtn}
+        accessibilityRole='button'
+        accessibilityLabel='Open chapter list'
+      >
         <MaterialCommunityIcons
           name='format-list-bulleted'
           size={24}
@@ -27,8 +34,14 @@ export function PlayerHeaderRight({ rate, onOpenChapters, onOpenRate }: PlayerHe
         />
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={onOpenRate} style={styles.headerBtn}>
-        <Text style={styles.rateHeaderText}>{rate.toFixed(rate % 1 === 0 ? 1 : 2)}x</Text>
+      <TouchableOpacity
+        onPress={onOpenRate}
+        style={styles.headerBtn}
+        accessibilityRole='button'
+        accessibilityLabel={`Playback speed, ${rateLabel}`}
+        accessibilityHint='Opens the playback speed selector'
+      >
+        <Text style={styles.rateHeaderText}>{rateLabel}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -43,10 +56,9 @@ const styles = StyleSheet.create({
   headerBtn: {
     backgroundColor: theme.colors.surfaceLight,
     paddingHorizontal: 12,
-    paddingVertical: 6,
     borderRadius: theme.borderRadius.sm,
-    minWidth: 44,
-    height: 36,
+    minWidth: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

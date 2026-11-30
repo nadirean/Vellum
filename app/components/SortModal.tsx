@@ -30,7 +30,7 @@ export function SortModal({ visible, sort, onSelect, onFlipDirection, onClose }:
   return (
     <Modal visible={visible} transparent animationType='fade' onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={styles.modalContent}>
+        <View style={styles.modalContent} accessibilityViewIsModal>
           <Text style={styles.modalTitle}>Sort Library</Text>
           <Text style={styles.modalHint}>Tap the active option to flip the order</Text>
           {SORT_OPTIONS.map(({ mode, label }) => {
@@ -40,6 +40,14 @@ export function SortModal({ visible, sort, onSelect, onFlipDirection, onClose }:
                 key={mode}
                 style={[styles.sortOption, isActive && styles.sortOptionActive]}
                 onPress={() => (isActive ? onFlipDirection() : onSelect(mode))}
+                accessibilityRole='button'
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`Sort by ${label.toLowerCase()}${
+                  isActive ? `, currently ${sort.ascending ? 'ascending' : 'descending'}` : ''
+                }`}
+                accessibilityHint={
+                  isActive ? 'Activates to flip the sort direction' : 'Activates this sort mode'
+                }
               >
                 <Text style={[styles.sortOptionText, isActive && styles.sortOptionTextActive]}>
                   {label}

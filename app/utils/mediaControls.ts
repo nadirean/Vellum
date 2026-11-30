@@ -6,6 +6,8 @@
  */
 import { Command, MediaControl, PlaybackState } from 'expo-media-control';
 
+import { SKIP_MS } from '@consts/playback';
+
 /** Enable the system media controls once during app startup. */
 export async function setupMediaControls(): Promise<void> {
   await MediaControl.enableMediaControls({
@@ -24,7 +26,7 @@ export async function setupMediaControls(): Promise<void> {
       color: '#427A43',
     },
     android: {
-      skipInterval: 15,
+      skipInterval: SKIP_MS / 1000,
     },
   });
 }

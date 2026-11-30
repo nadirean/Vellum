@@ -13,6 +13,8 @@
     },
     "jsx": "react",
     "moduleResolution": "bundler",
-    "strict": true
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
   }
 }

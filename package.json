@@ -6,6 +6,7 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "lint": "eslint .",
+    "test": "node --test app/utils/__tests__/*.test.ts app/consts/__tests__/*.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md,css,scss,html}\"",
     "iba": "expo run:android --variant release"

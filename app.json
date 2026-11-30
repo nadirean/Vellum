@@ -9,6 +9,7 @@
     "scheme": "vellum",
     "platforms": ["android"],
     "android": {
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android_icon_foreground.png",
         "backgroundImage": "./assets/android_icon_background.png",

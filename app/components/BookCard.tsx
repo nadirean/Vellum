@@ -31,11 +31,20 @@ export function BookCard({
   onPress,
   coverFocusY,
 }: BookCardProps) {
+  const clampedProgress =
+    progressPercent === null ? null : Math.max(0, Math.min(100, progressPercent));
+  const label = `${title}${author && author !== 'Unknown Author' ? ` by ${author}` : ''}${
+    isPlaying ? ', now playing' : ''
+  }`;
+
   return (
     <TouchableOpacity
       style={[styles.card, isPlaying && styles.cardPlaying]}
       activeOpacity={0.7}
       onPress={onPress}
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      accessibilityHint='Opens the player for this audiobook'
     >
       <View style={styles.coverContainer}>
         {coverUri ? (
@@ -50,7 +59,7 @@ export function BookCard({
           </View>
         )}
         {isPlaying && (
-          <View style={styles.playingBadge}>
+          <View style={styles.playingBadge} accessible={false}>
             <MaterialCommunityIcons name='play' size={10} color={theme.colors.text} />
           </View>
         )}
@@ -66,14 +75,12 @@ export function BookCard({
           </Text>
         )}
 
-        {progressPercent !== null && progressPercent > 0 && (
+        {clampedProgress !== null && clampedProgress > 0 && (
           <View style={styles.progressContainer}>
             <View style={styles.progressBg}>
-              <View
-                style={[styles.progressFill, { width: `${Math.min(100, progressPercent)}%` }]}
-              />
+              <View style={[styles.progressFill, { width: `${clampedProgress}%` }]} />
             </View>
-            <Text style={styles.progressText}>{Math.round(progressPercent)}%</Text>
+            <Text style={styles.progressText}>{Math.round(clampedProgress)}%</Text>
           </View>
         )}
       </View>
@@ -104,18 +111,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceLight,
     overflow: 'hidden',
   },
-  cover: {
-    width: '100%',
-    height: '100%',
-  },
   coverPlaceholder: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: theme.colors.surfaceLight,
-  },
-  placeholderIcon: {
-    fontSize: 32,
   },
   playingBadge: {
     position: 'absolute',
@@ -127,10 +127,6 @@ const styles = StyleSheet.create({
     height: 20,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  playingText: {
-    color: theme.colors.text,
-    fontSize: 10,
   },
   infoContainer: {
     flex: 1,

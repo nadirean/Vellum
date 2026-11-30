@@ -1,25 +1,31 @@
 import { Audiobook } from '@type/LibraryTypes';
 import { getAllProgress } from '@utils/localStore';
+import { bookPositionMs, progressPercent, totalDurationMs } from '@utils/timeline';
 
 /**
  * Computes each book's overall playback progress (0-100) from persisted progress.
- * Books without measurable progress are omitted from the map.
+ * Books with unknown chapter durations, changed files, or no measurable progress are omitted.
  */
 export function computeProgressMap(bookList: Audiobook[]): Record<string, number> {
   const all = getAllProgress();
   const map: Record<string, number> = {};
-  for (const b of bookList) {
-    const p = all[b.id];
-    if (p && p.chapterDurations.length > 0) {
-      const total = p.chapterDurations.reduce((s, d) => s + d, 0);
-      if (total > 0) {
-        const elapsed =
-          p.chapterDurations.slice(0, p.currentChapterIndex).reduce((s, d) => s + d, 0) +
-          p.positionMs;
-        map[b.id] = (elapsed / total) * 100;
-      }
-    }
+
+  for (const book of bookList) {
+    const progress = all[book.key];
+    if (!progress || progress.fingerprint !== book.fingerprint) continue;
+
+    const total = totalDurationMs(progress.chapterDurations);
+    const position = bookPositionMs(
+      progress.currentChapterIndex,
+      progress.positionMs,
+      progress.chapterDurations,
+    );
+    if (position === null) continue;
+
+    const percent = progressPercent(position, total);
+    if (percent !== null) map[book.key] = percent;
   }
+
   return map;
 }
 
@@ -30,8 +36,8 @@ export function computeProgressMap(bookList: Audiobook[]): Record<string, number
 export function computeLastPlayedMap(bookList: Audiobook[]): Record<string, number> {
   const all = getAllProgress();
   const map: Record<string, number> = {};
-  for (const b of bookList) {
-    map[b.id] = all[b.id]?.lastPlayedAt ?? 0;
+  for (const book of bookList) {
+    map[book.key] = all[book.key]?.lastPlayedAt ?? 0;
   }
   return map;
 }

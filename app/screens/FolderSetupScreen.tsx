@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Directory } from 'expo-file-system';
@@ -18,8 +19,11 @@ import { theme } from '@consts/theme';
  */
 export function FolderSetupScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'FolderSetup'>>();
+  const insets = useSafeAreaInsets();
+  const [pickError, setPickError] = useState<string | null>(null);
 
   const handleSelectFolder = async () => {
+    setPickError(null);
     try {
       const directory = await Directory.pickDirectoryAsync();
 
@@ -32,15 +36,21 @@ export function FolderSetupScreen() {
       }
     } catch (error) {
       console.error('Folder picker error:', error);
+      setPickError('Could not open that folder. Please choose another one.');
     }
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top + theme.spacing.xxl, paddingBottom: insets.bottom + 48 },
+      ]}
+    >
       <View style={styles.content}>
         <MaterialCommunityIcons
           name='book-open-variant'
-          color={theme.colors.primary}
+          color={theme.colors.primaryLight}
           style={styles.icon}
         />
 
@@ -51,7 +61,19 @@ export function FolderSetupScreen() {
           stored. Each sub-folder will be treated as a separate audiobook.
         </Text>
 
-        <TouchableOpacity style={styles.button} activeOpacity={0.8} onPress={handleSelectFolder}>
+        {pickError && (
+          <Text style={styles.error} accessibilityLiveRegion='polite'>
+            {pickError}
+          </Text>
+        )}
+
+        <TouchableOpacity
+          style={styles.button}
+          activeOpacity={0.8}
+          onPress={() => void handleSelectFolder()}
+          accessibilityRole='button'
+          accessibilityLabel='Choose audiobook folder'
+        >
           <Text style={styles.buttonText}>CHOOSE FOLDER</Text>
         </TouchableOpacity>
       </View>
@@ -63,12 +85,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    padding: 48,
+    paddingHorizontal: 48,
   },
   content: {
     alignItems: 'center',
     width: '100%',
     maxWidth: 400,
+    alignSelf: 'center',
   },
   icon: {
     fontSize: 64,
@@ -84,7 +107,13 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 32,
+    marginBottom: 24,
+  },
+  error: {
+    color: theme.colors.error,
+    textAlign: 'center',
+    fontSize: theme.fontSize.md,
+    marginBottom: 16,
   },
   button: {
     backgroundColor: theme.colors.primary,
@@ -92,7 +121,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 32,
     width: '100%',
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: {
     color: theme.colors.text,
