@@ -38,6 +38,7 @@ in the background with system media controls and full playback-rate control.
 - **expo-media-control** for the system media session (yarn-patched for a reliable background
   lifecycle)
 - **expo-image-manipulator** for cropping notification artwork to the cover focus
+- **react-native-svg** for the animated Vellum page loader
 - **react-native-mmkv 4** for synchronous local persistence
 - **React Navigation 7** (native stack), **react-native-gesture-handler** + **reanimated** for
   gestures
@@ -91,6 +92,7 @@ app/
   types/        Domain + navigation types (LibraryTypes, PlaybackTypes, RouterTypes)
   utils/        localStore (MMKV), scanner, sorting, progress, timeline, coverArtwork,
                 mediaControls, naturalCompare, time, chapterName
+plugins/        withBuildConfig - keeps Expo's generated BuildConfig fields during prebuild
 images/         Screenshots used in this README
 App.tsx         App shell: splash, safe area, error boundary, StoreProvider, navigation
 ```
@@ -135,6 +137,9 @@ App.tsx         App shell: splash, safe area, error boundary, StoreProvider, nav
 
 - This is a personal build. `yarn iba` produces a release-variant APK signed with the generated
   debug keystore; it is not intended for distribution.
+- `plugins/withBuildConfig.js` is a build-only Expo plugin. Expo's generated Kotlin references
+  `BuildConfig.IS_NEW_ARCHITECTURE_ENABLED` and `REACT_NATIVE_RELEASE_LEVEL`, so the plugin keeps
+  `buildConfig` enabled through clean prebuilds.
 - Android permissions are left to the defaults of the installed Expo modules.
 - `yarn test` runs the dependency-free Node test suite for pure timeline/time helpers. Store and
   component tests are not configured yet; `jest`, `jest-expo`, and

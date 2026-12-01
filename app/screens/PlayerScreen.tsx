@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { observer } from 'mobx-react-lite';
@@ -15,6 +15,7 @@ import { PlaybackErrorBanner } from '@components/PlaybackErrorBanner';
 import { PlayerHeaderRight } from '@components/PlayerHeaderRight';
 import { PlayerProgress } from '@components/PlayerProgress';
 import { RateModal } from '@components/RateModal';
+import { VellumLoader } from '@components/VellumLoader';
 import { usePlayerStore, useUIStore } from '@providers/StoreProvider';
 import { getChapterName } from '@utils/chapterName';
 import { theme } from '@consts/theme';
@@ -74,8 +75,10 @@ export const PlayerScreen = observer(function PlayerScreen() {
     return (
       <View style={styles.centered}>
         <StatusBar barStyle='light-content' />
-        <ActivityIndicator size='large' color={theme.colors.primaryLight} />
-        <Text style={styles.loadingText}>Loading audiobook…</Text>
+        <VellumLoader size={120} />
+        <Text style={styles.loadingText} accessibilityLiveRegion='polite'>
+          Loading audiobook…
+        </Text>
         <Text style={styles.loadingSubtext}>Preparing chapter</Text>
       </View>
     );

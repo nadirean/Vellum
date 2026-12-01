@@ -33,7 +33,8 @@
         {
           "notificationIcon": "./assets/android_notification.png"
         }
-      ]
+      ],
+      "./plugins/withBuildConfig"
     ]
   }
 }

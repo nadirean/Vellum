@@ -3,7 +3,6 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   StatusBar,
@@ -21,6 +20,7 @@ import { Audiobook } from '@type/LibraryTypes';
 import type { RootStackParamList } from '@type/RouterTypes';
 import { BookCard } from '@components/BookCard';
 import { SortModal } from '@components/SortModal';
+import { VellumLoader } from '@components/VellumLoader';
 import { usePlayerStore, useUIStore } from '@providers/StoreProvider';
 import * as LocalStore from '@utils/localStore';
 import { computeLastPlayedMap, computeProgressMap } from '@utils/progress';
@@ -148,6 +148,12 @@ export const LibraryScreen = observer(function LibraryScreen() {
   // Configure header
   useEffect(() => {
     navigation.setOptions({
+      headerTitle: () => (
+        <View style={styles.headerTitle}>
+          <VellumLoader size={48} respectReducedMotion={false} />
+          <Text style={styles.headerTitleText}>Vellum</Text>
+        </View>
+      ),
       headerRight: () => (
         <View style={styles.headerBtns}>
           <TouchableOpacity
@@ -194,8 +200,10 @@ export const LibraryScreen = observer(function LibraryScreen() {
     return (
       <View style={styles.centered}>
         <StatusBar barStyle='light-content' />
-        <ActivityIndicator size='large' color={theme.colors.primaryLight} />
-        <Text style={styles.scanText}>Scanning audiobooks…</Text>
+        <VellumLoader size={96} />
+        <Text style={styles.scanText} accessibilityLiveRegion='polite'>
+          Scanning audiobooks…
+        </Text>
       </View>
     );
   }
@@ -406,6 +414,16 @@ const styles = StyleSheet.create({
   headerBtns: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  headerTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  headerTitleText: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.xl,
+    fontWeight: '700',
   },
   headerBtn: {
     width: 48,
