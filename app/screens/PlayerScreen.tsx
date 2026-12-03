@@ -15,7 +15,6 @@ import { PlaybackErrorBanner } from '@components/PlaybackErrorBanner';
 import { PlayerHeaderRight } from '@components/PlayerHeaderRight';
 import { PlayerProgress } from '@components/PlayerProgress';
 import { RateModal } from '@components/RateModal';
-import { VellumLoader } from '@components/VellumLoader';
 import { usePlayerStore, useUIStore } from '@providers/StoreProvider';
 import { getChapterName } from '@utils/chapterName';
 import { theme } from '@consts/theme';
@@ -75,11 +74,6 @@ export const PlayerScreen = observer(function PlayerScreen() {
     return (
       <View style={styles.centered}>
         <StatusBar barStyle='light-content' />
-        <VellumLoader size={120} />
-        <Text style={styles.loadingText} accessibilityLiveRegion='polite'>
-          Loading audiobook…
-        </Text>
-        <Text style={styles.loadingSubtext}>Preparing chapter</Text>
       </View>
     );
   }
@@ -192,15 +186,5 @@ const styles = StyleSheet.create({
   noBookText: {
     color: theme.colors.textSecondary,
     fontSize: theme.fontSize.lg,
-  },
-  loadingText: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.lg,
-    marginTop: theme.spacing.md,
-  },
-  loadingSubtext: {
-    color: theme.colors.textMuted,
-    fontSize: theme.fontSize.sm,
-    marginTop: theme.spacing.xs,
   },
 });

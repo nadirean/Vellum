@@ -38,7 +38,6 @@ in the background with system media controls and full playback-rate control.
 - **expo-media-control** for the system media session (yarn-patched for a reliable background
   lifecycle)
 - **expo-image-manipulator** for cropping notification artwork to the cover focus
-- **react-native-svg** for the animated Vellum page loader
 - **react-native-mmkv 4** for synchronous local persistence
 - **React Navigation 7** (native stack), **react-native-gesture-handler** + **reanimated** for
   gestures

@@ -20,7 +20,6 @@ import { Audiobook } from '@type/LibraryTypes';
 import type { RootStackParamList } from '@type/RouterTypes';
 import { BookCard } from '@components/BookCard';
 import { SortModal } from '@components/SortModal';
-import { VellumLoader } from '@components/VellumLoader';
 import { usePlayerStore, useUIStore } from '@providers/StoreProvider';
 import * as LocalStore from '@utils/localStore';
 import { computeLastPlayedMap, computeProgressMap } from '@utils/progress';
@@ -148,12 +147,7 @@ export const LibraryScreen = observer(function LibraryScreen() {
   // Configure header
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: () => (
-        <View style={styles.headerTitle}>
-          <VellumLoader size={48} respectReducedMotion={false} />
-          <Text style={styles.headerTitleText}>Vellum</Text>
-        </View>
-      ),
+      headerShown: !(isScanning && books.length === 0),
       headerRight: () => (
         <View style={styles.headerBtns}>
           <TouchableOpacity
@@ -175,7 +169,7 @@ export const LibraryScreen = observer(function LibraryScreen() {
         </View>
       ),
     });
-  }, [navigation]);
+  }, [navigation, isScanning, books.length]);
 
   const handleBookPress = (book: Audiobook) => {
     navigation.navigate('Player');
@@ -198,12 +192,8 @@ export const LibraryScreen = observer(function LibraryScreen() {
 
   if (isScanning && books.length === 0) {
     return (
-      <View style={styles.centered}>
+      <View style={styles.container}>
         <StatusBar barStyle='light-content' />
-        <VellumLoader size={96} />
-        <Text style={styles.scanText} accessibilityLiveRegion='polite'>
-          Scanning audiobooks…
-        </Text>
       </View>
     );
   }
@@ -331,11 +321,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: theme.spacing.xl,
   },
-  scanText: {
-    color: theme.colors.textSecondary,
-    fontSize: theme.fontSize.md,
-    marginTop: theme.spacing.md,
-  },
   emptyIcon: {
     fontSize: 56,
     marginBottom: theme.spacing.md,
@@ -414,16 +399,6 @@ const styles = StyleSheet.create({
   headerBtns: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  headerTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  headerTitleText: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.xl,
-    fontWeight: '700',
   },
   headerBtn: {
     width: 48,
