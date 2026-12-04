@@ -1,4 +1,4 @@
-<p align="center">
+<p>
   <img src="assets/icon.png" width="96" alt="Vellum icon" />
 </p>
 
@@ -7,12 +7,6 @@
 An Android local audiobook player. Point Vellum at a folder of audiobooks (one subfolder per book,
 named `Title [Author]`), and it builds your library, remembers per-book progress, and plays chapters
 in the background with system media controls and full playback-rate control.
-
-<p align="center">
-  <img src="images/audiobooks.jpg" width="270" alt="Library screen" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="images/player.jpg" width="270" alt="Player screen" />
-</p>
 
 ## Repository layout
 
@@ -29,7 +23,6 @@ app/
   utils/        localStore (MMKV), scanner, sorting, progress, timeline, coverArtwork,
                 mediaControls, naturalCompare, time, chapterName
 plugins/        withBuildConfig - keeps Expo's generated BuildConfig fields during prebuild
-images/         Screenshots used in this README
 App.tsx         App shell: splash, safe area, error boundary, StoreProvider, navigation
 ```
 
