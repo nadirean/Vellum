@@ -10,14 +10,32 @@ in the background with system media controls and full playback-rate control.
   <img src="images/player.jpg" width="270" alt="Player screen" />
 </p>
 
+## Repository layout
+
+```text
+app/
+  components/   Presentational UI (BookCard, NowPlaying, PlayerProgress, SortModal,
+                CoverFocusModal, RateModal, PlaybackErrorBanner, AppErrorBoundary)
+  consts/       Shared constants, split per domain (theme, sizes, playback, files, storage, ...)
+  providers/    StoreProvider - creates the single RootStore and wraps the app
+  router/       Routes.tsx - the native stack navigator
+  screens/      Screen components (Library, Player, Chapters, FolderSetup)
+  stores/       MobX stores (RootStore, PlayerStore, UIStore)
+  types/        Domain + navigation types (LibraryTypes, PlaybackTypes, RouterTypes)
+  utils/        localStore (MMKV), scanner, sorting, progress, timeline, coverArtwork,
+                mediaControls, naturalCompare, time, chapterName
+plugins/        withBuildConfig - keeps Expo's generated BuildConfig fields during prebuild
+images/         Screenshots used in this README
+App.tsx         App shell: splash, safe area, error boundary, StoreProvider, navigation
+```
+
 ## Features
 
 - **Folder-based library** - pick a base folder once; each subfolder becomes one audiobook.
 - **Smart scanning** - titles/authors parsed from `Title [Author]` folder names, natural-number
   chapter sorting, audio files discovered by extension.
 - **Library sorting** - order by recently played (default), title, or author, each ascending or
-  descending; the preference persists across restarts. Recency reuses the last-played timestamps
-  already stored with book progress.
+  descending; the preference persists across restarts.
 - **Resume anywhere** - book progress (chapter, position, rate) persisted while playing, on pause,
   on backgrounding, and before switching books.
 - **Full-screen player** - seek bar, ±60s rewind/forward with chapter-boundary wrapping, playback
@@ -29,7 +47,7 @@ in the background with system media controls and full playback-rate control.
   lock screen): play/pause/stop, previous/next chapter, ±15s skips, and seek-scrubber support,
   with artwork, title, author, and position kept in sync.
 
-## Tech Stack
+## Tech stack
 
 - **Expo SDK 58** + React Native 0.88.1 + React 19.3 (Android-only; requires a dev build)
 - **TypeScript 6.0** with strict typechecking
@@ -45,10 +63,10 @@ in the background with system media controls and full playback-rate control.
 ## Requirements
 
 - Node `26.13.1` (see `.nvmrc`)
-- Yarn `4.18`
+- Yarn `4.19`
 - Android SDK / emulator or device
 
-## Getting Started
+## Getting started
 
 ```sh
 # Install dependencies
@@ -66,71 +84,22 @@ yarn start
 
 ## Commands
 
-| Command            | Description                                          |
-| ------------------ | ---------------------------------------------------- |
-| `yarn start`       | Start the dev server (dev client)                    |
-| `yarn android`     | Run a debug native build (`expo run:android`)        |
-| `yarn iba`         | Build and install a release build                    |
-| `yarn typecheck`   | `tsc --noEmit` - run before pushing                  |
-| `yarn lint`        | ESLint (import order, prettier, promise rules)       |
-| `yarn test`        | Node test runner for pure timeline/time helpers      |
-| `yarn lint --fix`  | Auto-fix import sorting and formatting               |
-| `yarn format`      | Prettier write                                       |
-
-## Project Structure
-
-```
-app/
-  components/   Presentational UI (BookCard, NowPlaying, PlayerProgress, SortModal,
-                CoverFocusModal, RateModal, PlaybackErrorBanner, AppErrorBoundary)
-  consts/       Shared constants, split per domain (theme, sizes, playback, files, storage, ...)
-  providers/    StoreProvider - creates the single RootStore and wraps the app
-  router/       Routes.tsx - the native stack navigator
-  screens/      Screen components (Library, Player, Chapters, FolderSetup)
-  stores/       MobX stores (RootStore, PlayerStore, UIStore)
-  types/        Domain + navigation types (LibraryTypes, PlaybackTypes, RouterTypes)
-  utils/        localStore (MMKV), scanner, sorting, progress, timeline, coverArtwork,
-                mediaControls, naturalCompare, time, chapterName
-plugins/        withBuildConfig - keeps Expo's generated BuildConfig fields during prebuild
-images/         Screenshots used in this README
-App.tsx         App shell: splash, safe area, error boundary, StoreProvider, navigation
-```
+| Command | Description |
+| --- | --- |
+| `yarn start` | Start the dev server (dev client) |
+| `yarn android` | Run a debug native build (`expo run:android`) |
+| `yarn iba` | Build and install a release build |
+| `yarn typecheck` | `tsc --noEmit` - run before pushing |
+| `yarn lint` | ESLint (import order, prettier, promise rules) |
+| `yarn test` | Node test runner for pure timeline/time helpers |
+| `yarn lint --fix` | Auto-fix import sorting and formatting |
+| `yarn format` | Prettier write |
 
 ## Architecture
 
-- **Entry**: `App.tsx` reads the persisted base folder synchronously from MMKV to choose the
-  initial route (`FolderSetup` on first run, otherwise `Library`), then renders the navigation tree
-  inside `SafeAreaProvider`, the MobX `StoreProvider`, and a render error boundary.
-- **State**: `PlayerStore` owns all playback state (book, chapter, position, rate, durations,
-  load phase, error state); `UIStore` owns persisted UI preferences (per-book cover focus, library
-  sort). Screens consume store slices via `usePlayerStore()` / `useUIStore()` and are wrapped in
-  `observer()`. `RootStore` links the two (`player.root`) and its `bootstrap()` hydrates persisted
-  state; `dispose()` tears down listeners and reactions.
-- **Loading**: book/chapter loads capture a monotonically increasing token. A newer book supersedes
-  an in-flight load; chapter taps during a load queue the latest request. The explicit
-  `loadPhase`/`loadToken` pair replaces the old `isLoading`/`loadingChapter` flags. Old audio is
-  paused before a new book's metadata is loaded.
-- **Durations/timeline**: `chapterDurations` is `(number | null)[]`; `null` means unknown, never
-  zero-length. Missing durations are measured in the background (batches of 3) and never block
-  opening the book. Book-wide progress/seek is disabled until `timelineComplete`, with the UI
-  showing current-chapter progress meanwhile. Pure helpers live in `app/utils/timeline.ts`.
-- **Persistence**: synchronous MMKV through `app/utils/localStore.ts`. Progress schema v2 is a
-  whole-blob `Record<bookKey, BookProgress>` under `@vellum/bookProgress.v2`; cover focus uses
-  `@vellum/coverFocus.v2`. Legacy v1 maps are read once to migrate progress and cover focus from
-  folder-name keys. Each book has a stable `key` (folder URI) and a chapter `fingerprint`
-  (names/sizes/mtimes); changed files invalidate stale durations/positions. Progress is written
-  while playing, on pause/background, before switching books, and when a seek/rate/chapter change is
-  dirty — not every 5s while paused.
-- **Background work**: `PlayerStore.setup()` wires MobX `reaction`s — one persists progress, one
-  keeps the system media controls in sync. Media syncs are coalesced and serialized so a slow
-  artwork crop cannot overwrite a newer book, and PLAY/PAUSE commands map to explicit play/pause
-  rather than a toggle. Native calls are timeout-guarded; the player-load wait has a single deadline
-  and no leftover polling loop.
-- **Errors**: playback failures set a typed `playbackError` and render a Retry/Next banner. Folder
-  scans return `{ books, error, warnings }`, so an unreadable/revoked folder is distinct from an
-  empty library. A root error boundary prevents blank release screens.
-- **Path aliases**: per-folder aliases under `app/` (`@components/*`, `@stores/*`, `@utils/*`, ...)
-  are resolved by Expo/Metro automatically from `tsconfig.json`.
+`PlayerStore` owns all playback state and loading tokens; `UIStore` owns persisted preferences;
+`RootStore.bootstrap()` hydrates MMKV and `PlayerStore.setup()` wires the progress and media-sync
+reactions. Book-wide seek stays disabled until every chapter duration is known.
 
 ## Build notes
 

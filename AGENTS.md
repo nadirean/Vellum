@@ -2,7 +2,7 @@
 
 ## Stack
 
-Expo SDK 58 + React Native 0.88.1 + React 19.3, TypeScript 6.0, Yarn 4.18 (node-modules linker),
+Expo SDK 58 + React Native 0.88.1 + React 19.3, TypeScript 6.0, Yarn 4.19 (node-modules linker),
 Node `26.13.1` (`.nvmrc`, `engines`). Android-focused: `app.json` configures only Android (package
 `com.nadirean.vellum`). A dependency-free Node test suite covers pure timeline/time helpers; store
 and component tests still need `jest`, `jest-expo`, and `@testing-library/react-native`. Lint
