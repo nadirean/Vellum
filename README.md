@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.png" width="96" alt="Vellum icon" />
+</p>
+
 # Vellum
 
 An Android local audiobook player. Point Vellum at a folder of audiobooks (one subfolder per book,
