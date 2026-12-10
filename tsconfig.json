@@ -12,7 +12,6 @@
       "@type/*": ["./app/types/*"],
       "@utils/*": ["./app/utils/*"]
     },
-    "jsx": "react",
     "moduleResolution": "bundler",
     "strict": true,
     "allowImportingTsExtensions": true,
