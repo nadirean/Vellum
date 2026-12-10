@@ -7,7 +7,7 @@ import {
   isTimelineComplete,
   progressPercent,
   totalDurationMs,
-} from '../timeline.ts';
+} from '@utils/timeline.ts';
 
 void test('totalDurationMs ignores unknown and zero durations', () => {
   assert.equal(totalDurationMs([1000, null, 2000, 0]), 3000);

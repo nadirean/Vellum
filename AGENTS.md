@@ -4,7 +4,7 @@
 
 Expo SDK 58 + React Native 0.88.1 + React 19.3, TypeScript 6.0, Yarn 4.19 (node-modules linker),
 Node `26.13.1` (`.nvmrc`, `engines`). Android-focused: `app.json` configures only Android (package
-`com.nadirean.vellum`). A dependency-free Node test suite covers pure timeline/time helpers; store
+`com.nadirean.vellum`). A small Node test suite (run with `tsx`) covers pure timeline/time helpers; store
 and component tests still need `jest`, `jest-expo`, and `@testing-library/react-native`. Lint
 (ESLint 9 flat config with type-aware promise rules, `eslint.config.mjs`) and format (Prettier 3.10)
 are configured.
@@ -18,7 +18,7 @@ are configured.
 - `yarn iba` — `expo run:android --variant release` (personal release-variant build; debug-signed).
 - `yarn typecheck` — `tsc --noEmit`; run before pushing.
 - `yarn lint` — `eslint .`; import order, prettier, and floating-promise checks are enforced.
-- `yarn test` — Node test runner for pure timeline/time helpers.
+- `yarn test` — tsx test runner for pure timeline/time helpers.
 - `yarn lint --fix` — auto-fix import sorting and formatting (run after adding files).
 - `yarn format` — `prettier --write`.
 - `yarn expo config --type introspect` — inspect the merged native config/plugins without building.
@@ -30,6 +30,7 @@ are configured.
   `app/types/RouterTypes`).
 - `@screens/*` → `app/screens/*` (screens are NOT nested under the router); types live in
   `app/types/`, separate from consts.
+- Relative imports are banned by `no-restricted-imports`; use the aliases everywhere.
 
 ## Architecture
 

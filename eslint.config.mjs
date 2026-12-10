@@ -72,6 +72,22 @@ export default defineConfig([
       'import/first': 'error',
       'import/newline-after-import': 'error',
       'import/no-duplicates': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['./*', '../*'],
+              message:
+                'Use a scoped alias (@components/*, @consts/*, @utils/*, ...) instead of a relative import.',
+            },
+            {
+              group: ['@/*'],
+              message: 'Use a scoped alias (@components/*, @consts/*, ...) instead of @/*.',
+            },
+          ],
+        },
+      ],
     },
     settings: {
       react: { version: 'detect' },

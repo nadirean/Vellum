@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { formatTime } from '../time.ts';
+import { formatTime } from '@utils/time.ts';
 
 void test('formatTime handles zero, minutes, and hours', () => {
   assert.equal(formatTime(0), '0:00');

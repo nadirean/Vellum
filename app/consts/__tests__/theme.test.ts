@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { theme } from '../theme.ts';
+import { theme } from '@consts/theme.ts';
 
 function luminance(hex: string): number {
   const value = hex.replace('#', '');
