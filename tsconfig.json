@@ -2,10 +2,11 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "paths": {
+      "@root/*": ["./app/*"],
       "@components/*": ["./app/components/*"],
       "@consts/*": ["./app/consts/*"],
       "@providers/*": ["./app/providers/*"],
-      "@router/*": ["./app/router/*"],
+      "@navigation/*": ["./app/navigation/*"],
       "@screens/*": ["./app/screens/*"],
       "@stores/*": ["./app/stores/*"],
       "@type/*": ["./app/types/*"],

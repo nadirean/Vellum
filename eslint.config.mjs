@@ -54,7 +54,8 @@ export default defineConfig([
             ['^react-native'],
             ['^@?\\w'],
             [
-              '^@router',
+              '^@root',
+              '^@navigation',
               '^@type',
               '^@components',
               '^@screens',

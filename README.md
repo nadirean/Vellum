@@ -16,7 +16,7 @@ app/
                 CoverFocusModal, RateModal, PlaybackErrorBanner, AppErrorBoundary)
   consts/       Shared constants, split per domain (theme, sizes, playback, files, storage, ...)
   providers/    StoreProvider - creates the single RootStore and wraps the app
-  router/       Routes.tsx - the native stack navigator
+  navigation/   Routes.tsx - the native stack navigator
   screens/      Screen components (Library, Player, Chapters, FolderSetup)
   stores/       MobX stores (RootStore, PlayerStore, UIStore)
   types/        Domain + navigation types (LibraryTypes, PlaybackTypes, RouterTypes)

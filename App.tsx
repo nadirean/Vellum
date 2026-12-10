@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import * as SplashScreen from 'expo-splash-screen';
 
-import { Routes } from '@router/Routes';
+import { Routes } from '@navigation/Routes';
 import { AppErrorBoundary } from '@components/AppErrorBoundary';
 import { StoreProvider } from '@providers/StoreProvider';
 import * as LocalStore from '@utils/localStore';

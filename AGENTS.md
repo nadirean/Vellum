@@ -25,8 +25,8 @@ are configured.
 
 ## Path aliases (tsconfig.json; resolved by Metro automatically)
 
-- Per-folder aliases under `app/`: `@components/*`, `@consts/*`, `@providers/*`, `@router/*`,
-  `@screens/*`, `@stores/*`, `@type/*`, `@utils/*` (e.g. `@type/RouterTypes` →
+- Per-folder aliases under `app/`: `@root/*`, `@components/*`, `@consts/*`, `@providers/*`,
+  `@navigation/*`, `@screens/*`, `@stores/*`, `@type/*`, `@utils/*` (e.g. `@type/RouterTypes` →
   `app/types/RouterTypes`).
 - `@screens/*` → `app/screens/*` (screens are NOT nested under the router); types live in
   `app/types/`, separate from consts.
@@ -39,7 +39,7 @@ are configured.
   `NavigationContainer` + splash logic). `StoreProvider` (`app/providers/StoreProvider.tsx`) creates
   a single `RootStore` and wraps the navigation stack. Screens consume store slices via
   `usePlayerStore()` / `useUIStore()` and are wrapped in `observer()` from `mobx-react-lite`.
-- All app code lives under `app/`: `router/` (`Routes.tsx` — the navigator), `screens/`
+- All app code lives under `app/`: `navigation/` (`Routes.tsx` — the navigator), `screens/`
   (`*Screen.tsx` files), `types/` (`RouterTypes.ts` = param list + global nav decl,
   `LibraryTypes.ts` = domain types, `PlaybackTypes.ts` = load/error types), plus `stores/`,
   `providers/`, `components/`, `consts/`, `utils/`.
