@@ -7,11 +7,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import * as SplashScreen from 'expo-splash-screen';
 
+import { initSentry, wrapApp } from '@root/sentry';
 import { Routes } from '@navigation/Routes';
 import { AppErrorBoundary } from '@components/AppErrorBoundary';
 import { StoreProvider } from '@providers/StoreProvider';
 import * as LocalStore from '@utils/localStore';
 import { theme } from '@consts/theme';
+
+initSentry();
 
 void SplashScreen.preventAutoHideAsync().catch((error) => {
   console.error('Failed to prevent auto-hide splash:', error);
@@ -40,7 +43,7 @@ const navTheme = {
  * route (FolderSetup on first run, otherwise the Library), hides the splash screen once mounted,
  * and wraps the navigation tree in safe-area, error-boundary, MobX, and gesture-handler providers.
  */
-export default function App() {
+function App() {
   const [baseFolder] = useState<string | null>(() => LocalStore.getBaseFolder());
 
   useEffect(() => {
@@ -70,3 +73,5 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+export default wrapApp(App);

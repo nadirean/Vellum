@@ -7,7 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "vellum",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "versionCode": 1,
       "adaptiveIcon": {
@@ -34,7 +36,14 @@
           "notificationIcon": "./assets/android_notification.png"
         }
       ],
-      "./plugins/withBuildConfig"
+      "./plugins/withBuildConfig",
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "wojciech-bartoszek",
+          "project": "vellum"
+        }
+      ]
     ]
   }
 }
