@@ -130,3 +130,7 @@ are configured.
 - No store/component tests exist yet. `jest`, `jest-expo`, and `@testing-library/react-native` are
   the next required additions; do not claim those tests pass until they are installed and run. The
   Node suite only covers pure timeline/time helpers.
+
+## Build environment
+
+- Release source-map uploads use `SENTRY_AUTH_TOKEN` from the gitignored `.env` (copy `.env.example`; empty skips uploads); process environment variables take precedence.

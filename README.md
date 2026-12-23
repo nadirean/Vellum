@@ -1,137 +1,39 @@
 <p>
-  <img src="assets/icon.png" width="96" alt="Vellum icon" />
+  <img src="assets/readme-icon.png" width="96" height="96" alt="Vellum icon" />
 </p>
 
 # Vellum
 
 An Android local audiobook player. Point Vellum at a folder of audiobooks (one subfolder per book,
 named `Title [Author]`), and it builds your library, remembers per-book progress, and plays chapters
-in the background with system media controls and full playback-rate control.
-
-## Repository layout
-
-- **`app/`** — source root:
-  - **`app/components/`** — presentational UI (`BookCard`, `NowPlaying`, `PlayerProgress`,
-    `SortModal`, `CoverFocusModal`, `RateModal`, `PlaybackErrorBanner`, `AppErrorBoundary`).
-  - **`app/consts/`** — shared constants split per domain (`theme`, `sizes`, `playback`, `files`,
-    `storage`, `regexes`, …).
-  - **`app/providers/`** — `StoreProvider`, creating the single `RootStore` and wrapping the app.
-  - **`app/navigation/`** — `Routes.tsx`, the native stack navigator.
-  - **`app/screens/`** — screen components (`Library`, `Player`, `Chapters`, `FolderSetup`).
-  - **`app/stores/`** — MobX stores (`RootStore`, `PlayerStore`, `UIStore`).
-  - **`app/types/`** — domain and navigation types (`LibraryTypes`, `PlaybackTypes`,
-    `RouterTypes`).
-  - **`app/utils/`** — `localStore` (MMKV), `scanner`, `sorting`, `progress`, `timeline`,
-    `coverArtwork`, `mediaControls`, `naturalCompare`, `time`, `chapterName`.
-- **`plugins/withBuildConfig.js`** — keeps Expo's generated `BuildConfig` fields during prebuild.
-- **`App.tsx`** — app shell: splash, safe area, error boundary, `StoreProvider`, navigation.
-- **`assets/icon.png`** — app icon source.
+in the background with system media controls and adjustable playback speed.
 
 ## Features
 
 - **Folder-based library** — pick a base folder once; each subfolder becomes one audiobook.
 - **Smart scanning** — titles/authors parsed from `Title [Author]` folder names, natural-number
   chapter sorting, audio files discovered by extension.
-- **Library sorting** — order by recently played (default), title, or author, each ascending or
-  descending; the preference persists across restarts.
-- **Resume anywhere** — book progress (chapter, position, rate) persisted while playing, on pause,
-  on backgrounding, and before switching books.
-- **Full-screen player** — seek bar, ±60s rewind/forward with chapter-boundary wrapping, playback
-  rates from 0.5x–3.0x, and a chapter list with tap-to-jump.
-- **Adjustable cover focus** — long-press the cover or use the visible Adjust Cover action to
-  vertically re-crop it (persisted per book); applied consistently in the library, the player, and
-  the media notification artwork.
-- **System media controls** — background playback through a native media session (notification and
-  lock screen): play/pause/stop, previous/next chapter, ±15s skips, and seek-scrubber support,
-  with artwork, title, author, and position kept in sync.
-
-## Tech stack
-
-| Area | Choice |
-|---|---|
-| App | Expo SDK 58, React Native 0.88.1, React 19.3, TypeScript 6.0 (strict), Android-only, Yarn 4.19 |
-| State | MobX 7 (`mobx-react-lite`) |
-| Navigation | React Navigation 7 (native stack), gesture-handler + reanimated (RNGH 3.3 / worklets 0.13) |
-| Audio | `expo-audio` (`createAudioPlayer` / `player.replace`), `expo-media-control` (yarn-patched) |
-| Media | `expo-media-control` system media session, `expo-image-manipulator` cover-focus artwork crop |
-| Storage | `react-native-mmkv` 4 (synchronous persistence) |
-| Build | CNG/generated `android/`, Node `26.13.1`, JDK compatible with Android SDK toolchain |
+- **Library sorting** — recently played (default), title or author, ascending or descending.
+- **Resume anywhere** — book progress (chapter, position, rate) persists across pause, backgrounding
+  and book switches.
+- **Full-screen player** — seek bar, ±60s rewind/forward, playback rates 0.5×–3.0×, and a chapter
+  list with tap-to-jump.
+- **Adjustable cover focus** — long-press the cover (or use Adjust Cover) to re-crop artwork
+  vertically; persists per book and applies in library, player and notification.
+- **System media controls** — background playback with play/pause/stop, previous/next chapter, ±15s
+  skips and seek-scrubber support.
 
 ## Getting started
 
-### Prerequisites
+Requirements: Node `26.13.1`, Yarn 4 via Corepack, and the Android SDK.
 
-- Node `26.13.1` (see `.nvmrc`)
-- Yarn `4.19` via Corepack
-- Android SDK and emulator or device
-
-### Setup
-
-```sh
+```bash
 corepack enable
 yarn
-yarn android        # dev build; generates android/ on first run
+yarn android        # debug native build and install; generates android/ on first run
 yarn start          # dev server against an existing dev build
 ```
 
-Release source-map uploads use `SENTRY_AUTH_TOKEN` from the gitignored `.env` (copy `.env.example`
-and set the token; leave it blank to skip Sentry uploads).
-
-The app depends on native modules (MMKV JSI, expo-audio) so it must run on a **dev build**, not
-Expo Go. `android/` and `expo-env.d.ts` are generated by `expo run:*` and are gitignored.
-
-### Commands
-
-| Command | Description |
-|---|---|
-| `yarn start` | Start the dev server (dev client) |
-| `yarn android` | Run a debug native build (`expo run:android`) |
-| `yarn iba` | Build and install a release build (`expo run:android --variant release`) |
-| `yarn typecheck` | `tsc --noEmit` — run before pushing |
-| `yarn lint` | ESLint (import order, prettier, promise rules) |
-| `yarn test` | tsx test runner for pure timeline/time helpers |
-| `yarn lint --fix` | Auto-fix import sorting and formatting |
-| `yarn format` | Prettier write |
-
-### Architecture
-
-`PlayerStore` owns all playback state and loading tokens; `UIStore` owns persisted preferences;
-`RootStore.bootstrap()` hydrates MMKV and `PlayerStore.setup()` wires the progress and media-sync
-reactions. Book-wide seek stays disabled until every chapter duration is known.
-
-`app/` holds the source; `@root/*`/`@components/*`/`@consts/*`/`@providers/*`/`@navigation/*`/
-`@screens/*`/`@stores/*`/`@type/*`/`@utils/*` aliases resolve from `tsconfig.json` (relative imports
-are banned). Every regex lives in `app/consts/regexes.ts`. Stores use
-`makeAutoObservable(this, { internalField: false, ... }, { autoBind: true })`; non-observable fields
-(native player, listeners, timers, reaction disposers, load/duration tokens, media-sync flags) are
-listed in the overrides object. Async writes after `await` need `runInAction`. Loading is
-single-flight via `loadToken`; chapter requests during a load queue (latest wins).
-`RootStore.dispose()` tears down listeners/timers/reactions via the StoreProvider effect.
-
-Persistence: all reads/writes go through `app/utils/localStore.ts` (single `createMMKV()`, keys in
-`app/consts/storage.ts`). Book progress is `Record<bookKey, BookProgress>` under
-`@vellum/bookProgress.v2` (includes `schemaVersion: 2`, `fingerprint`, `chapterDurations:
-(number | null)[]`; v1 migrated by folder-name id for one release). Cover focus is persisted per
-book under `@vellum/coverFocus.v2`; library sort under `@vellum/librarySort.v1` (direction flips only
-the primary comparison). Chapter durations `null` = unknown/unmeasurable, never zero; cached values
-reused when length+fingerprint match; missing measured in background (batch 3) without blocking.
-
-Library scanning: each subfolder is one book (title/author parsed from `[Author]`, default "Unknown
-Author"); stable `key` is folder URI + chapter `fingerprint` (filename/size/mtime). `LibraryScreen`
-scans once per folder state using refs (`hasScannedRef`, `scanningRef`, `lastScannedFolderRef`);
-pull-to-refresh calls `loadBooks(true)` explicitly; never use `books.length > 0` as "has scanned"
-sentinel (caused an empty-library rescan loop). First run without a saved base folder opens
-`FolderSetup`, otherwise `Library`.
-
-### Build notes
-
-- This is a personal build. `yarn iba` produces a release-variant APK signed with the generated
-  debug keystore; it is not intended for distribution.
-- `plugins/withBuildConfig.js` is a build-only Expo plugin. Expo's generated Kotlin references
-  `BuildConfig.IS_NEW_ARCHITECTURE_ENABLED` and `REACT_NATIVE_RELEASE_LEVEL`, so the plugin keeps
-  `buildConfig` enabled through clean prebuilds.
-- Android permissions are left to the defaults of the installed Expo modules.
-- `yarn test` runs the dependency-free Node test suite for pure timeline/time helpers. Store and
-  component tests are not configured yet; `jest`, `jest-expo`, and
-  `@testing-library/react-native` are the intended next addition. Do not claim those tests pass
-  until they are installed and run.
+The app depends on native modules (MMKV JSI, expo-audio), so it must run on a development build,
+not Expo Go. `android/` and `expo-env.d.ts` are generated and gitignored. Useful commands:
+`yarn typecheck`, `yarn lint`, `yarn test`, `yarn iba` (release build), `yarn format`.
